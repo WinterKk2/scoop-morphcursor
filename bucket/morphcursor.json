@@ -1,0 +1,35 @@
+{
+    "version": "7.3.8",
+    "description": "Animated Windows cursor with elastic motion and customizable themes.",
+    "homepage": "https://github.com/WinterKk2/MorphCursor",
+    "license": "MIT",
+    "notes": [
+        "Use the Scoop shortcut. Do not run Install.cmd or Uninstall.cmd.",
+        "Keep in-app automatic updates off and exit MorphCursor before updating or uninstalling with Scoop.",
+        "Restore any installed system cursor theme and turn off launch at login before uninstalling."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/WinterKk2/MorphCursor/releases/download/v7.3.8/MorphCursor-7.3.8-windows-x64.zip",
+            "hash": "3038f3b62f7a700772a6bd93021fc9c701325187436aedf273de6812f318683b"
+        }
+    },
+    "extract_dir": "MorphCursor",
+    "shortcuts": [
+        [
+            "MorphCursor.exe",
+            "MorphCursor"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/WinterKk2/MorphCursor/releases/download/v$version/MorphCursor-$version-windows-x64.zip"
+            }
+        },
+        "hash": {
+            "url": "$url.sha256"
+        }
+    }
+}

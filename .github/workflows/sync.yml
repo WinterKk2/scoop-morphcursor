@@ -1,0 +1,57 @@
+name: Sync MorphCursor stable release
+
+on:
+  schedule:
+    - cron: "17 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout bucket
+        uses: actions/checkout@v4
+
+      - name: Sync latest stable release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $headers = @{
+            "Accept" = "application/vnd.github+json"
+            "User-Agent" = "morphcursor-scoop-bucket"
+          }
+          $api = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/WinterKk2/MorphCursor/releases" -TimeoutSec 30
+          $release = $api | Where-Object { -not $_.draft -and -not $_.prerelease } | Select-Object -First 1
+          if (-not $release) { throw "No stable MorphCursor release was found." }
+          if ($release.tag_name -notmatch "^v(?<version>[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)$") {
+            throw "Unsupported stable tag: $($release.tag_name)"
+          }
+          $version = $Matches.version
+          $asset = $release.assets | Where-Object name -eq "MorphCursor-$version-windows-x64.zip"
+          $sidecar = $release.assets | Where-Object name -eq "MorphCursor-$version-windows-x64.zip.sha256"
+          if (-not $asset -or -not $sidecar) { throw "Release assets or checksum sidecar are missing." }
+          $checksumText = (Invoke-WebRequest -Headers $headers -Uri $sidecar.browser_download_url -TimeoutSec 60).Content
+          $expected = ([regex]::Match($checksumText, "[A-Fa-f0-9]{64}")).Value.ToLowerInvariant()
+          if ($expected.Length -ne 64) { throw "Invalid SHA-256 sidecar." }
+          $tmp = Join-Path $env:RUNNER_TEMP "MorphCursor-$version.zip"
+          Invoke-WebRequest -Headers $headers -Uri $asset.browser_download_url -OutFile $tmp -TimeoutSec 300
+          $actual = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SHA-256 mismatch." }
+          $manifestPath = Join-Path $pwd "bucket/morphcursor.json"
+          $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
+          $manifest.version = $version
+          $manifest.architecture.'64bit'.url = "https://github.com/WinterKk2/MorphCursor/releases/download/v$version/MorphCursor-$version-windows-x64.zip"
+          $manifest.architecture.'64bit'.hash = $actual
+          $manifest | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+          if (-not (git diff --quiet -- $manifestPath)) {
+            git config user.name "morphcursor-release-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add $manifestPath
+            git commit -m "morphcursor: update to $version"
+            git push
+          } else {
+            Write-Host "Manifest is already current."
+          }
