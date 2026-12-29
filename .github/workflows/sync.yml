@@ -33,7 +33,9 @@ jobs:
           $asset = $release.assets | Where-Object name -eq "MorphCursor-$version-windows-x64.zip"
           $sidecar = $release.assets | Where-Object name -eq "MorphCursor-$version-windows-x64.zip.sha256"
           if (-not $asset -or -not $sidecar) { throw "Release assets or checksum sidecar are missing." }
-          $checksumText = (Invoke-WebRequest -Headers $headers -Uri $sidecar.browser_download_url -TimeoutSec 60).Content
+          $sidecarPath = Join-Path $env:RUNNER_TEMP "MorphCursor-$version.zip.sha256"
+          curl.exe --fail --location --retry 2 --max-time 60 $sidecar.browser_download_url -o $sidecarPath
+          $checksumText = Get-Content -Raw -LiteralPath $sidecarPath
           $expected = ([regex]::Match($checksumText, "[A-Fa-f0-9]{64}")).Value.ToLowerInvariant()
           if ($expected.Length -ne 64) { throw "Invalid SHA-256 sidecar." }
           $tmp = Join-Path $env:RUNNER_TEMP "MorphCursor-$version.zip"
