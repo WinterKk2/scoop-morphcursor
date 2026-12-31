@@ -1,5 +1,5 @@
 {
-  "version": "7.3.9",
+  "version": "7.3.10",
   "description": "Animated Windows cursor with elastic motion and customizable themes.",
   "homepage": "https://github.com/WinterKk2/MorphCursor",
   "license": "MIT",
@@ -10,8 +10,8 @@
   ],
   "architecture": {
     "64bit": {
-      "url": "https://github.com/WinterKk2/MorphCursor/releases/download/v7.3.9/MorphCursor-7.3.9-windows-x64.zip",
-      "hash": "60f3a6c37e5bfd56b09e342fd3d3cde5733c16fa8a0944a1a391f6583e29a4a3"
+      "url": "https://github.com/WinterKk2/MorphCursor/releases/download/v7.3.10/MorphCursor-7.3.10-windows-x64.zip",
+      "hash": "542601558b75e90d2c3295a7c5ac96d3a18b0808723dddcf3406ad88243e2cf0"
     }
   },
   "extract_dir": "MorphCursor",
