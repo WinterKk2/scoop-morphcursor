@@ -15,7 +15,7 @@ jobs:
       - name: Checkout bucket
         uses: actions/checkout@v4
 
-      - name: Sync latest stable release
+      - name: Sync latest stable R-series release
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -23,31 +23,33 @@ jobs:
             "Accept" = "application/vnd.github+json"
             "User-Agent" = "morphcursor-scoop-bucket"
           }
-          $api = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/WinterKk2/MorphCursor/releases" -TimeoutSec 30
-          $release = $api | Where-Object { -not $_.draft -and -not $_.prerelease } | Select-Object -First 1
-          if (-not $release) { throw "No stable MorphCursor release was found." }
-          if ($release.tag_name -notmatch "^v(?<version>[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)$") {
-            throw "Unsupported stable tag: $($release.tag_name)"
-          }
+          $api = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/WinterKk2/MorphCursor/releases?per_page=20" -TimeoutSec 30
+          $release = $api | Where-Object {
+            -not $_.draft -and -not $_.prerelease -and $_.tag_name -match "^R(?<version>[0-9]+\.[0-9]+(?:\.[0-9]+)?)$"
+          } | Select-Object -First 1
+          if (-not $release) { throw "No stable R-series MorphCursor release was found." }
+          $null = $release.tag_name -match "^R(?<version>[0-9]+\.[0-9]+(?:\.[0-9]+)?)$"
           $version = $Matches.version
-          $asset = $release.assets | Where-Object name -eq "MorphCursor-$version-windows-x64.zip"
-          $sidecar = $release.assets | Where-Object name -eq "MorphCursor-$version-windows-x64.zip.sha256"
+          $tag = $release.tag_name
+          $asset = $release.assets | Where-Object name -eq "MorphCursor-$tag-windows-x64.zip"
+          $sidecar = $release.assets | Where-Object name -eq "MorphCursor-$tag-windows-x64.zip.sha256"
           if (-not $asset -or -not $sidecar) { throw "Release assets or checksum sidecar are missing." }
-          $sidecarPath = Join-Path $env:RUNNER_TEMP "MorphCursor-$version.zip.sha256"
+          $sidecarPath = Join-Path $env:RUNNER_TEMP "MorphCursor-$tag.zip.sha256"
           curl.exe --fail --location --retry 2 --max-time 60 $sidecar.browser_download_url -o $sidecarPath
           $checksumText = Get-Content -Raw -LiteralPath $sidecarPath
           $expected = ([regex]::Match($checksumText, "[A-Fa-f0-9]{64}")).Value.ToLowerInvariant()
           if ($expected.Length -ne 64) { throw "Invalid SHA-256 sidecar." }
-          $tmp = Join-Path $env:RUNNER_TEMP "MorphCursor-$version.zip"
+          $tmp = Join-Path $env:RUNNER_TEMP "MorphCursor-$tag.zip"
           Invoke-WebRequest -Headers $headers -Uri $asset.browser_download_url -OutFile $tmp -TimeoutSec 300
           $actual = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $expected) { throw "SHA-256 mismatch." }
           $manifestPath = Join-Path $pwd "bucket/morphcursor.json"
           $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
           $manifest.version = $version
-          $manifest.architecture.'64bit'.url = "https://github.com/WinterKk2/MorphCursor/releases/download/v$version/MorphCursor-$version-windows-x64.zip"
+          $manifest.architecture.'64bit'.url = "https://github.com/WinterKk2/MorphCursor/releases/download/$tag/MorphCursor-$tag-windows-x64.zip"
           $manifest.architecture.'64bit'.hash = $actual
-          $manifest | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+          $json = ($manifest | ConvertTo-Json -Depth 20) -replace "`r`n", "`n"
+          [System.IO.File]::WriteAllText($manifestPath, $json + "`n", (New-Object System.Text.UTF8Encoding($false)))
           if (-not (git diff --quiet -- $manifestPath)) {
             git config user.name "morphcursor-release-bot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
