@@ -1,35 +1,37 @@
 {
-  "version": "7.3.10",
-  "description": "Animated Windows cursor with elastic motion and customizable themes.",
-  "homepage": "https://github.com/WinterKk2/MorphCursor",
-  "license": "MIT",
-  "notes": [
-    "Use the Scoop shortcut. Do not run Install.cmd or Uninstall.cmd.",
-    "Keep in-app automatic updates off and exit MorphCursor before updating or uninstalling with Scoop.",
-    "Restore any installed system cursor theme and turn off launch at login before uninstalling."
-  ],
-  "architecture": {
-    "64bit": {
-      "url": "https://github.com/WinterKk2/MorphCursor/releases/download/v7.3.10/MorphCursor-7.3.10-windows-x64.zip",
-      "hash": "542601558b75e90d2c3295a7c5ac96d3a18b0808723dddcf3406ad88243e2cf0"
-    }
-  },
-  "extract_dir": "MorphCursor",
-  "shortcuts": [
-    [
-      "MorphCursor.exe",
-      "MorphCursor"
-    ]
-  ],
-  "checkver": "github",
-  "autoupdate": {
+    "version": "1.0.1",
+    "description": "Animated Windows cursor with smooth shape morphing, elastic motion, and keyboard feedback",
+    "homepage": "https://github.com/WinterKk2/MorphCursor",
+    "license": "MIT",
+    "notes": [
+        "Keep in-app automatic updates off and exit MorphCursor before updating or uninstalling with Scoop.",
+        "Restore any installed system cursor theme and turn off start at sign-in before uninstalling."
+    ],
     "architecture": {
-      "64bit": {
-        "url": "https://github.com/WinterKk2/MorphCursor/releases/download/v$version/MorphCursor-$version-windows-x64.zip"
-      }
+        "64bit": {
+            "url": "https://github.com/WinterKk2/MorphCursor/releases/download/R1.0.1/MorphCursor-R1.0.1-windows-x64.zip",
+            "hash": "cfd2daf1b0b282ebe5d9ec99f751b2c67648c44321f7a73daa8e119970ce70cd"
+        }
     },
-    "hash": {
-      "url": "$url.sha256"
+    "extract_dir": "MorphCursor",
+    "shortcuts": [
+        [
+            "MorphCursor.exe",
+            "MorphCursor"
+        ]
+    ],
+    "checkver": {
+        "url": "https://github.com/WinterKk2/MorphCursor/releases.atom",
+        "regex": "href=\"[^\"]+/releases/tag/R([\\d.]+)\""
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/WinterKk2/MorphCursor/releases/download/R$version/MorphCursor-R$version-windows-x64.zip"
+            }
+        },
+        "hash": {
+            "url": "$url.sha256"
+        }
     }
-  }
 }
